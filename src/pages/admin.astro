@@ -12,6 +12,8 @@
     <link rel="cms-config-url" href="/admin/config.yml" type="application/yaml" />
   </head>
   <body>
+    <!-- შეკვეთების გვერდზე გადასასვლელი ღილაკი (Sveltia-ს მენიუში საკუთარი ბმულის დამატება არ შეიძლება) -->
+    <a href="/admin/orders" id="orders-link" style="position:fixed;left:16px;bottom:16px;z-index:2147483000;display:inline-flex;align-items:center;gap:8px;padding:10px 16px;border-radius:999px;background:#28463D;color:#fff;font:600 14px/1 system-ui,'Noto Sans Georgian',sans-serif;text-decoration:none;box-shadow:0 6px 18px rgba(0,0,0,.25)">📦 შეკვეთები</a>
     <script is:inline src="https://unpkg.com/@sveltia/cms@0.250.0/dist/sveltia-cms.js"></script>
   </body>
 </html>
