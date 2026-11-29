@@ -47,6 +47,16 @@ const banks = SETTINGS.banks.map((b) => ({ id: b.id, name: b.name }));
     .t-new { background: #EEF0F7; color: #44507A; } .t-sent { background: #E8F1F7; color: #2D6283; } .t-delivered { background: var(--t); color: var(--f); } .t-cancelled { background: #F6E6E1; color: var(--warn); }
     .msg { padding: 28px; background: #fff; border: 1px solid var(--bd); border-radius: 14px; text-align: center; }
     a.tel { color: var(--f); font-weight: 600; text-decoration: none; }
+    .row { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+    .del { border: 1px solid #E6C9BF; background: #fff; color: var(--warn); border-radius: 9px; min-height: 34px; padding: 0 12px; cursor: pointer; font-weight: 600; }
+    .del:hover { background: #F6E6E1; }
+    dialog { border: 0; border-radius: 16px; padding: 22px; max-width: 420px; width: calc(100% - 32px); box-shadow: 0 20px 50px rgba(0,0,0,.25); }
+    dialog::backdrop { background: rgba(20, 25, 22, .45); }
+    dialog h2 { margin: 0 0 8px; font-size: 19px; } dialog p { margin: 0 0 16px; color: var(--mu); }
+    .dbtns { display: grid; gap: 8px; }
+    .dbtns button { min-height: 44px; border-radius: 10px; font-weight: 600; cursor: pointer; border: 1px solid var(--bd); background: #fff; }
+    .dbtns .cx { border-color: var(--f); color: var(--f); }
+    .dbtns .rm { background: var(--warn); border-color: var(--warn); color: #fff; }
     @media (max-width: 860px) { .o { grid-template-columns: 1fr; gap: 10px; } header { padding: 10px 14px; } }
   </style>
 </head>
@@ -82,6 +92,15 @@ const banks = SETTINGS.banks.map((b) => ({ id: b.id, name: b.name }));
       <div class="list" id="list"></div>
     </div>
   </main>
+  <dialog id="dlg">
+    <h2>შეკვეთის წაშლა — <span id="dref"></span></h2>
+    <p id="dtxt">რა ვუყოთ ამ შეკვეთას?</p>
+    <div class="dbtns">
+      <button class="cx" id="dcancel-order">გაუქმებულში გადატანა (ისტორიაში დარჩება)</button>
+      <button class="rm" id="dremove">სამუდამოდ წაშლა</button>
+      <button id="dclose">არა, დატოვე</button>
+    </div>
+  </dialog>
   <script is:inline define:vars={{ banks }}>
     const KEY = 'scratchme-orders-token';
     const $ = (id) => document.getElementById(id);
@@ -150,7 +169,7 @@ const banks = SETTINGS.banks.map((b) => ({ id: b.id, name: b.name }));
             <label>რომელ ბანკში ჩაირიცხა<select data-k="paid_bank"><option value="">—</option>${banks.map((b) => `<option value="${b.id}" ${o.paid_bank === b.id ? 'selected' : ''}>${esc(b.name)}</option>`).join('')}</select></label>
             <label>მიტანა<select data-k="delivery">${Object.entries(DEL).map(([k, v]) => `<option value="${k}" ${o.delivery === k ? 'selected' : ''}>${v}</option>`).join('')}</select></label>
             <label>შენიშვნა<textarea data-k="admin_note" placeholder="მაგ. კურიერი, თარიღი…">${esc(o.admin_note)}</textarea></label>
-            <div class="saved"></div>
+            <div class="row"><span class="saved"></span><button type="button" class="del" data-del>წაშლა</button></div>
           </div>
         </article>`;
       }).join('') : '<div class="msg">შეკვეთა არ მოიძებნა</div>';
@@ -164,6 +183,27 @@ const banks = SETTINGS.banks.map((b) => ({ id: b.id, name: b.name }));
       try { const { order } = await api('PATCH', patch); orders[orders.indexOf(o)] = order; s.textContent = 'შენახულია ✓'; if (k !== 'admin_note') render(); else stats(); }
       catch (e) { s.textContent = 'ვერ შეინახა — სცადე თავიდან'; }
     }
+    // წაშლა: ჯერ კითხვა — გაუქმებულში გადატანა ან სამუდამოდ წაშლა (მეორედ დადასტურებით)
+    let delId = 0;
+    $('list').addEventListener('click', (e) => {
+      const b = e.target.closest('[data-del]'); if (!b) return;
+      delId = +b.closest('.o').dataset.id; const o = orders.find((x) => x.id === delId);
+      $('dref').textContent = o.ref; $('dtxt').textContent = `${o.name} · ${money(o.total)}. რა ვუყოთ ამ შეკვეთას?`;
+      $('dcancel-order').hidden = o.delivery === 'cancelled';
+      $('dlg').showModal();
+    });
+    $('dclose').addEventListener('click', () => $('dlg').close());
+    $('dcancel-order').addEventListener('click', async () => {
+      $('dlg').close(); const card = document.querySelector(`.o[data-id="${delId}"]`);
+      if (card) await save(card, 'delivery', 'cancelled');
+    });
+    $('dremove').addEventListener('click', async () => {
+      const o = orders.find((x) => x.id === delId);
+      if (!confirm(`ნამდვილად გინდა ${o.ref} შეკვეთის სამუდამოდ წაშლა? აღდგენა შეუძლებელი იქნება.`)) return;
+      $('dlg').close();
+      try { await api('DELETE', { id: delId }); orders = orders.filter((x) => x.id !== delId); render(); }
+      catch { alert('ვერ წაიშალა — სცადე თავიდან'); }
+    });
     $('list').addEventListener('change', (e) => { const el = e.target.closest('[data-k]'); if (el) save(el.closest('.o'), el.dataset.k, el.value); });
     $('filters').addEventListener('click', (e) => { const b = e.target.closest('[data-f]'); if (!b) return; filter = b.dataset.f; document.querySelectorAll('[data-f]').forEach((x) => x.classList.toggle('on', x === b)); render(); });
     $('q').addEventListener('input', (e) => { q = e.target.value.trim().toLowerCase(); render(); });

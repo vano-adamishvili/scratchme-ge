@@ -60,6 +60,11 @@ export async function updateOrder(db: D1Like, id: number, patch: Partial<Pick<Or
   return db.prepare('SELECT * FROM orders WHERE id = ?').bind(id).first<OrderRow>();
 }
 
+export async function deleteOrder(db: D1Like, id: number) {
+  await ensure(db);
+  await db.prepare('DELETE FROM orders WHERE id = ?').bind(id).run();
+}
+
 /** ადმინის შემოწმება: GitHub ტოკენი, რომელსაც ამ რეპოზიტორიაში ჩაწერის უფლება აქვს (იგივე, რითაც ადმინ პანელში შედიხარ) */
 const REPO = 'vano-adamishvili/scratchme-ge';
 const cache = new Map<string, number>();
