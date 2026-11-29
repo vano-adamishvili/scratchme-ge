@@ -20,7 +20,7 @@ export default defineConfig({
   adapter: cloudflare({ imageService: 'passthrough', platformProxy: { enabled: false } }),
   integrations: [
     sitemap({
-      filter: (p) => !/\/(cart|thank-you|admin|404)$/.test(new URL(p).pathname.replace(/\/$/, '')),
+      filter: (p) => !/\/(cart|thank-you|admin|404)(\/|$)/.test(new URL(p).pathname.replace(/\/$/, '')),
       serialize: (item) => {
         const path = new URL(item.url).pathname.replace(/\/$/, '');
         const d = postDates[path];

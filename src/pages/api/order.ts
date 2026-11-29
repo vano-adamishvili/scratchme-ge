@@ -3,6 +3,7 @@ import { getEnv } from '../../lib/env';
 import { notifyTelegram } from '../../lib/notify';
 import { computeTotals, type RawLine } from '../../lib/pricing';
 import { SETTINGS } from '../../data/catalog';
+import { saveOrder } from '../../lib/orders';
 
 export const prerender = false;
 
@@ -41,10 +42,17 @@ export const POST: APIRoute = async ({ request, locals }) => {
     customer.notes ? `📝 ${customer.notes}` : '',
   ].filter((x, i, a) => x !== '' || a[i - 1] !== '').join('\n');
 
+  // შეკვეთა ბაზაშიც ინახება (ადმინი → შეკვეთები), Telegram-ის შეტყობინებამდე — რომ არაფერი დაიკარგოს
+  const env0 = getEnv(locals);
+  const saved = await saveOrder(env0.DB, {
+    ref, name: customer.name, phone: customer.phone, city: customer.city, address: customer.address, notes: customer.notes,
+    items: JSON.stringify(t.lines.map((l) => ({ type: l.type, title: l.title, qty: l.qty, total: l.total, parts: l.parts }))),
+    subtotal: t.subtotal, shipping: t.shipping, total: t.total, bank: bank.id,
+  });
   // თუ შეკვეთა Telegram-ში ვერ მივიდა (ერთი განმეორებითი ცდის შემდეგაც), მყიდველს ვეუბნებით — ჩუმად არ იკარგება
   const env = getEnv(locals);
   const sent = (await notifyTelegram(env, msg)) || (await new Promise((r) => setTimeout(r, 700)), await notifyTelegram(env, msg));
-  if (!sent) {
+  if (!sent && !saved) {
     console.error('[order] not delivered to Telegram', ref, '\n' + msg);
     return json({ error: `შეკვეთა ვერ გაიგზავნა. სცადე თავიდან ან დაგვირეკე: ${SETTINGS.phone}` }, 502);
   }

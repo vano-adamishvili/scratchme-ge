@@ -1,0 +1,192 @@
+---
+// ადმინი → შეკვეთები: scratchme.ge/admin/orders
+// შესვლა GitHub-ით (იგივე ანგარიში, რითაც ადმინ პანელში შედიხარ). მონაცემები: Cloudflare D1.
+import { SETTINGS } from '../../data/catalog';
+const banks = SETTINGS.banks.map((b) => ({ id: b.id, name: b.name }));
+---
+<!doctype html>
+<html lang="ka">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="robots" content="noindex, nofollow" />
+  <title>შეკვეთები — scratchme.ge ადმინი</title>
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+  <style is:global>
+    :root { --f: #28463D; --t: #E3ECE6; --bg: #F8F6F1; --tx: #252A27; --mu: #626B65; --bd: #E5E7E2; --warn: #B4542F; --gold: #9A7428; }
+    * { box-sizing: border-box; }
+    body { margin: 0; font: 15px/1.45 system-ui, "Noto Sans Georgian", sans-serif; background: var(--bg); color: var(--tx); }
+    header { position: sticky; top: 0; z-index: 5; display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; padding: 12px 20px; background: #fff; border-bottom: 1px solid var(--bd); }
+    header h1 { margin: 0; font-size: 19px; }
+    header a { color: var(--f); font-weight: 600; text-decoration: none; }
+    .sp { flex: 1; }
+    main { max-width: 1200px; margin: 0 auto; padding: 18px 16px 60px; }
+    button, select, input, textarea { font: inherit; }
+    .btn { min-height: 40px; padding: 0 16px; border-radius: 10px; border: 1px solid var(--f); background: var(--f); color: #fff; font-weight: 600; cursor: pointer; }
+    .btn.g { background: #fff; color: var(--f); }
+    .stats { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 10px; margin-bottom: 14px; }
+    .st { background: #fff; border: 1px solid var(--bd); border-radius: 12px; padding: 12px 14px; }
+    .st b { display: block; font-size: 20px; } .st span { color: var(--mu); font-size: 13px; }
+    .bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 14px; }
+    .chip { min-height: 36px; padding: 0 12px; border-radius: 999px; border: 1px solid var(--bd); background: #fff; cursor: pointer; }
+    .chip.on { background: var(--f); border-color: var(--f); color: #fff; }
+    .bar input { flex: 1; min-width: 200px; min-height: 38px; padding: 0 12px; border: 1px solid #CDD2CC; border-radius: 10px; }
+    .list { display: grid; gap: 10px; }
+    .o { background: #fff; border: 1px solid var(--bd); border-radius: 14px; padding: 14px 16px; display: grid; grid-template-columns: 1.3fr 1.2fr 1fr; gap: 14px; }
+    .o.paid { border-left: 4px solid var(--f); } .o.unpaid { border-left: 4px solid var(--gold); } .o.cancelled { opacity: .55; }
+    .ref { font-weight: 700; } .mu { color: var(--mu); font-size: 13px; }
+    .items { margin: 6px 0 0; padding-left: 18px; font-size: 14px; } .items li { margin: 2px 0; }
+    .sum { font-weight: 700; font-size: 17px; }
+    .ctl { display: grid; gap: 8px; align-content: start; }
+    .ctl label { display: grid; gap: 3px; font-size: 12.5px; color: var(--mu); }
+    .ctl select, .ctl textarea { width: 100%; min-height: 38px; padding: 6px 8px; border: 1px solid #CDD2CC; border-radius: 9px; background: #fff; color: var(--tx); font-size: 14.5px; }
+    .ctl textarea { min-height: 56px; resize: vertical; }
+    .saved { font-size: 12px; color: var(--f); min-height: 16px; }
+    .tag { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 12px; font-weight: 600; margin-right: 4px; }
+    .t-unpaid { background: #F3EBDC; color: var(--gold); } .t-paid { background: var(--t); color: var(--f); }
+    .t-new { background: #EEF0F7; color: #44507A; } .t-sent { background: #E8F1F7; color: #2D6283; } .t-delivered { background: var(--t); color: var(--f); } .t-cancelled { background: #F6E6E1; color: var(--warn); }
+    .msg { padding: 28px; background: #fff; border: 1px solid var(--bd); border-radius: 14px; text-align: center; }
+    a.tel { color: var(--f); font-weight: 600; text-decoration: none; }
+    @media (max-width: 860px) { .o { grid-template-columns: 1fr; gap: 10px; } header { padding: 10px 14px; } }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>შეკვეთები</h1>
+    <a href="/admin">← ადმინ პანელი</a>
+    <span class="sp"></span>
+    <button class="btn g" id="reload" hidden>განახლება</button>
+    <button class="btn g" id="logout" hidden>გასვლა</button>
+  </header>
+  <main>
+    <div id="login" class="msg" hidden>
+      <p>შეკვეთების სანახავად შედი იმავე GitHub ანგარიშით, რითაც ადმინ პანელში შედიხარ.</p>
+      <button class="btn" id="signin">GitHub-ით შესვლა</button>
+      <p class="mu" id="lerr"></p>
+    </div>
+    <div id="nodb" class="msg" hidden>
+      <p><b>შეკვეთების ბაზა ჯერ არ არის მიერთებული.</b></p>
+      <p class="mu">Cloudflare-ში D1 ბაზა უნდა შეიქმნას და საიტს მიუერთდეს. მანამდე შეკვეთები მხოლოდ Telegram-ში მოდის.</p>
+    </div>
+    <div id="app" hidden>
+      <div class="stats" id="stats"></div>
+      <div class="bar" id="filters">
+        <button class="chip on" data-f="all">ყველა</button>
+        <button class="chip" data-f="unpaid">გადასახდელი</button>
+        <button class="chip" data-f="paid">გადახდილი</button>
+        <button class="chip" data-f="todeliver">მისატანი</button>
+        <button class="chip" data-f="delivered">მიტანილი</button>
+        <button class="chip" data-f="cancelled">გაუქმებული</button>
+        <input id="q" type="search" placeholder="ძებნა: სახელი, ტელეფონი, ნომერი, მისამართი" />
+      </div>
+      <div class="list" id="list"></div>
+    </div>
+  </main>
+  <script is:inline define:vars={{ banks }}>
+    const KEY = 'scratchme-orders-token';
+    const $ = (id) => document.getElementById(id);
+    const bankName = (id) => (banks.find((b) => b.id === id) || {}).name || id || '—';
+    const PAY = { unpaid: 'გადასახდელი', paid: 'გადახდილი' };
+    const DEL = { new: 'მისატანი', sent: 'გზაშია', delivered: 'მიტანილი', cancelled: 'გაუქმებული' };
+    const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    const money = (n) => `${Number.isInteger(+n) ? +n : (+n).toFixed(2)} ₾`;
+    let orders = [], filter = 'all', q = '';
+    const token = () => localStorage.getItem(KEY);
+
+    function show(which) { ['login', 'nodb', 'app'].forEach((k) => ($(k).hidden = k !== which)); $('reload').hidden = $('logout').hidden = which === 'login'; }
+
+    async function api(method, body) {
+      const r = await fetch('/api/orders', { method, headers: { Authorization: `Bearer ${token()}`, 'Content-Type': 'application/json' }, body: body ? JSON.stringify(body) : undefined });
+      if (r.status === 401) { localStorage.removeItem(KEY); show('login'); throw new Error('auth'); }
+      if (r.status === 503) { show('nodb'); throw new Error('nodb'); }
+      if (!r.ok) throw new Error((await r.json().catch(() => ({}))).error || r.status);
+      return r.json();
+    }
+    async function load() { if (!token()) return show('login'); try { orders = (await api('GET')).orders; show('app'); render(); } catch {} }
+
+    function match(o) {
+      if (filter === 'unpaid' && (o.payment !== 'unpaid' || o.delivery === 'cancelled')) return false;
+      if (filter === 'paid' && o.payment !== 'paid') return false;
+      if (filter === 'todeliver' && !['new', 'sent'].includes(o.delivery)) return false;
+      if (filter === 'delivered' && o.delivery !== 'delivered') return false;
+      if (filter === 'cancelled' && o.delivery !== 'cancelled') return false;
+      if (q) { const h = [o.ref, o.name, o.phone, o.city, o.address, o.notes, o.admin_note].join(' ').toLowerCase(); if (!h.includes(q)) return false; }
+      return true;
+    }
+    function stats() {
+      const live = orders.filter((o) => o.delivery !== 'cancelled');
+      const sum = (a) => a.reduce((s, o) => s + Number(o.total || 0), 0);
+      const paid = live.filter((o) => o.payment === 'paid');
+      const byBank = banks.map((b) => `${b.name}: ${money(sum(paid.filter((o) => o.paid_bank === b.id)))}`).join(' · ');
+      $('stats').innerHTML = [
+        [live.length, 'შეკვეთა სულ'],
+        [live.filter((o) => o.payment === 'unpaid').length, `გადასახდელი (${money(sum(live.filter((o) => o.payment === 'unpaid')))})`],
+        [money(sum(paid)), `გადახდილი — ${byBank}`],
+        [live.filter((o) => ['new', 'sent'].includes(o.delivery)).length, 'მისატანი'],
+        [live.filter((o) => o.delivery === 'delivered').length, 'მიტანილი'],
+      ].map(([b, s]) => `<div class="st"><b>${esc(b)}</b><span>${esc(s)}</span></div>`).join('');
+    }
+    function render() {
+      stats();
+      const rows = orders.filter(match);
+      $('list').innerHTML = rows.length ? rows.map((o) => {
+        let items = []; try { items = JSON.parse(o.items || '[]'); } catch {}
+        const d = new Date(o.created_at);
+        return `<article class="o ${o.payment} ${o.delivery}" data-id="${o.id}">
+          <div>
+            <div class="ref">${esc(o.ref)} <span class="tag t-${o.payment}">${PAY[o.payment]}</span><span class="tag t-${o.delivery}">${DEL[o.delivery]}</span></div>
+            <div class="mu">${d.toLocaleDateString('ka-GE')} ${d.toLocaleTimeString('ka-GE', { hour: '2-digit', minute: '2-digit' })}</div>
+            <div style="margin-top:6px"><b>${esc(o.name)}</b> · <a class="tel" href="tel:${esc(o.phone)}">${esc(o.phone)}</a></div>
+            <div>${esc([o.city, o.address].filter(Boolean).join(', '))}</div>
+            ${o.notes ? `<div class="mu">📝 ${esc(o.notes)}</div>` : ''}
+          </div>
+          <div>
+            <ul class="items">${items.map((l) => `<li>${esc(l.title)}${l.type === 'bundle' ? '' : ` × ${l.qty}`} — ${money(l.total)}${l.parts ? `<div class="mu">${l.parts.map(esc).join('<br>')}</div>` : ''}</li>`).join('')}</ul>
+            <div class="mu" style="margin-top:6px">მიწოდება: ${o.shipping ? money(o.shipping) : 'უფასო'} · მყიდველმა აირჩია: ${esc(bankName(o.bank))}</div>
+            <div class="sum">სულ: ${money(o.total)}</div>
+          </div>
+          <div class="ctl">
+            <label>გადახდა<select data-k="payment">${Object.entries(PAY).map(([k, v]) => `<option value="${k}" ${o.payment === k ? 'selected' : ''}>${v}</option>`).join('')}</select></label>
+            <label>რომელ ბანკში ჩაირიცხა<select data-k="paid_bank"><option value="">—</option>${banks.map((b) => `<option value="${b.id}" ${o.paid_bank === b.id ? 'selected' : ''}>${esc(b.name)}</option>`).join('')}</select></label>
+            <label>მიტანა<select data-k="delivery">${Object.entries(DEL).map(([k, v]) => `<option value="${k}" ${o.delivery === k ? 'selected' : ''}>${v}</option>`).join('')}</select></label>
+            <label>შენიშვნა<textarea data-k="admin_note" placeholder="მაგ. კურიერი, თარიღი…">${esc(o.admin_note)}</textarea></label>
+            <div class="saved"></div>
+          </div>
+        </article>`;
+      }).join('') : '<div class="msg">შეკვეთა არ მოიძებნა</div>';
+    }
+    async function save(card, k, v) {
+      const id = +card.dataset.id, s = card.querySelector('.saved'); s.textContent = 'ინახება…';
+      const patch = { id, [k]: v };
+      // „გადახდილი“ + ბანკი ჯერ არჩეული არ არის → მყიდველის არჩეული ბანკი
+      const o = orders.find((x) => x.id === id);
+      if (k === 'payment' && v === 'paid' && !o.paid_bank) patch.paid_bank = o.bank;
+      try { const { order } = await api('PATCH', patch); orders[orders.indexOf(o)] = order; s.textContent = 'შენახულია ✓'; if (k !== 'admin_note') render(); else stats(); }
+      catch (e) { s.textContent = 'ვერ შეინახა — სცადე თავიდან'; }
+    }
+    $('list').addEventListener('change', (e) => { const el = e.target.closest('[data-k]'); if (el) save(el.closest('.o'), el.dataset.k, el.value); });
+    $('filters').addEventListener('click', (e) => { const b = e.target.closest('[data-f]'); if (!b) return; filter = b.dataset.f; document.querySelectorAll('[data-f]').forEach((x) => x.classList.toggle('on', x === b)); render(); });
+    $('q').addEventListener('input', (e) => { q = e.target.value.trim().toLowerCase(); render(); });
+    $('reload').addEventListener('click', load);
+    $('logout').addEventListener('click', () => { localStorage.removeItem(KEY); show('login'); });
+
+    // GitHub-ით შესვლა: იგივე ფანჯარა/პროტოკოლი, რასაც ადმინ პანელი იყენებს (/api/auth)
+    $('signin').addEventListener('click', () => {
+      $('lerr').textContent = '';
+      const w = window.open('/api/auth?provider=github&scope=repo', 'gh-login', 'width=600,height=720');
+      const onMsg = (e) => {
+        if (e.origin !== location.origin || typeof e.data !== 'string') return;
+        if (e.data === 'authorizing:github') { w && w.postMessage('authorizing:github', location.origin); return; }
+        const m = e.data.match(/^authorization:github:(success|error):(.*)$/);
+        if (!m) return;
+        window.removeEventListener('message', onMsg);
+        const p = JSON.parse(m[2]);
+        if (m[1] === 'success' && p.token) { localStorage.setItem(KEY, p.token); load(); }
+        else $('lerr').textContent = p.error || 'შესვლა ვერ მოხერხდა';
+      };
+      window.addEventListener('message', onMsg);
+    });
+    load();
+  </script>
+</body>
+</html>
