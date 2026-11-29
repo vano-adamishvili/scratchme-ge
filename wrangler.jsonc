@@ -12,5 +12,9 @@
   },
   "observability": { "enabled": true },
   // Cloudflare-ის პანელში დამატებული ცვლადები deploy-ისას არ წაიშალოს
-  "keep_vars": true
+  "keep_vars": true,
+  // შეკვეთების ბაზა (ადმინი → შეკვეთები: /admin/orders)
+  "d1_databases": [
+    { "binding": "DB", "database_name": "scratchme-orders", "database_id": "52305e21-44cd-4f6d-8302-e4443419cd35" }
+  ]
 }
