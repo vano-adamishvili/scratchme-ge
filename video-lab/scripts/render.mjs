@@ -45,11 +45,13 @@ if (PREVIEW) {
 
 // 1) სურათი ერთხელ (უხმო) — H.264, yuv420p, 30 fps
 log('ვიდეო (უხმო) → output/scratchme-promo-silent.mp4');
-await renderMedia({ composition: await comp('Promo', { music: false, voice: false, sfx: false }), serveUrl, codec: 'h264', crf: 18, pixelFormat: 'yuv420p', muted: true, outputLocation: join(OUT, 'scratchme-promo-silent.mp4'), browserExecutable, chromiumOptions, onProgress: progress('video') });
+// კადრები PNG-ად (JPEG-ის დანაკარგის გარეშე) → თითქმის უდანაკარგო შუალედური ფაილი (CRF 1) → ერთი საბოლოო კოდირება ქვემოთ
+await renderMedia({ composition: await comp('Promo', { music: false, voice: false, sfx: false }), serveUrl, codec: 'h264', crf: 1, imageFormat: 'png', x264Preset: 'veryfast', muted: true, outputLocation: join(OUT, '.master.mp4'), browserExecutable, chromiumOptions, onProgress: progress('video') });
 
 // სტანდარტული yuv420p (TV range) — Instagram/TikTok/Facebook-ის პლეერებისთვის ყველაზე უსაფრთხო
-execFileSync('ffmpeg', ['-y', '-loglevel', 'error', '-i', join(OUT, 'scratchme-promo-silent.mp4'), '-vf', 'scale=in_range=full:out_range=tv,format=yuv420p', '-c:v', 'libx264', '-preset', 'slow', '-crf', '17', '-profile:v', 'high', '-level', '4.1', '-r', '30', '-movflags', '+faststart', '-an', join(OUT, '.silent-tv.mp4')]);
-execFileSync('mv', [join(OUT, '.silent-tv.mp4'), join(OUT, 'scratchme-promo-silent.mp4')]);
+// საბოლოო ერთჯერადი კოდირება: H.264 High, CRF 14, yuv420p (TV range), დახვეწილი ტექსტისთვის მაღალი ბიტრეიტით
+execFileSync('ffmpeg', ['-y', '-loglevel', 'error', '-i', join(OUT, '.master.mp4'), '-vf', 'scale=out_range=tv:flags=lanczos,format=yuv420p', '-c:v', 'libx264', '-preset', 'slow', '-crf', '14', '-maxrate', '25M', '-bufsize', '50M', '-profile:v', 'high', '-level', '4.2', '-r', '30', '-g', '60', '-movflags', '+faststart', '-an', join(OUT, 'scratchme-promo-silent.mp4')]);
+// (.master.mp4 რჩება output/-ში დამალულად — ხარისხის შესადარებლად)
 // 2) ხმის ვარიანტები (მხოლოდ ხმა — სწრაფია)
 const hasVoice = existsSync(join(PUB, 'assets/voiceover-ka.mp3'));
 for (const [name, props] of [['no-voice', { music: true, voice: false, sfx: true }], ['final', { music: true, voice: true, sfx: true }]]) {
@@ -57,7 +59,7 @@ for (const [name, props] of [['no-voice', { music: true, voice: false, sfx: true
   await renderMedia({ composition: await comp('Promo', props), serveUrl, codec: 'wav', outputLocation: join(OUT, `.audio-${name}.wav`), browserExecutable, chromiumOptions });
 }
 // 3) FFmpeg: სურათი + ხმა (AAC 192k, faststart — სოც. ქსელებისთვის)
-const mux = (audio, out) => execFileSync('ffmpeg', ['-y', '-loglevel', 'error', '-i', join(OUT, 'scratchme-promo-silent.mp4'), '-i', join(OUT, audio), '-map', '0:v:0', '-map', '1:a:0', '-c:v', 'copy', '-c:a', 'aac', '-b:a', '192k', '-shortest', '-movflags', '+faststart', join(OUT, out)]);
+const mux = (audio, out) => execFileSync('ffmpeg', ['-y', '-loglevel', 'error', '-i', join(OUT, 'scratchme-promo-silent.mp4'), '-i', join(OUT, audio), '-map', '0:v:0', '-map', '1:a:0', '-c:v', 'copy', '-c:a', 'aac', '-b:a', '256k', '-shortest', '-movflags', '+faststart', join(OUT, out)]);
 mux('.audio-no-voice.wav', 'scratchme-promo-no-voice.mp4');
 mux('.audio-final.wav', 'scratchme-promo-final.mp4');
 log('MP4-ები მზადაა');
