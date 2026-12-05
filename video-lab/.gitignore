@@ -1,0 +1,10 @@
+node_modules/
+output/
+public/captures/
+public/products/
+public/products.json
+public/fonts/
+public/logo.webp
+public/audio/placeholder/
+public/assets/*
+!public/assets/README.md

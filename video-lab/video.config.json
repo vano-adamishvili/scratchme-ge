@@ -1,0 +1,78 @@
+{
+  "fps": 30,
+  "width": 1080,
+  "height": 1920,
+  "bundle": {
+    "size": 3,
+    "price": 59,
+    "freeShipping": true
+  },
+  "bundles": [
+    {
+      "size": 2,
+      "price": 49,
+      "label": "2-პოსტერიანი ნაკრები"
+    },
+    {
+      "size": 3,
+      "price": 59,
+      "label": "3-პოსტერიანი ნაკრები"
+    },
+    {
+      "size": 4,
+      "price": 69,
+      "label": "4-პოსტერიანი ნაკრები"
+    }
+  ],
+  "picks": [
+    {
+      "category": "travel",
+      "slug": "top-100-places-georgia",
+      "label": "მოგზაურობა"
+    },
+    {
+      "category": "watch",
+      "slug": "top-100-movies",
+      "label": "ფილმები და სერიალები"
+    },
+    {
+      "category": "kids",
+      "slug": "35-books-kids-6-9",
+      "label": "ბავშვებისთვის",
+      "browse": [
+        "read"
+      ]
+    }
+  ],
+  "intro": [
+    "top-100-places-world",
+    "top-100-books",
+    "top-100-anime",
+    "top-100-tv-shows",
+    "top-30-hikes-georgia",
+    "top-100-places-europe",
+    "top-30-pixar"
+  ],
+  "demoCustomer": {
+    "name": "ნინო დემო",
+    "phone": "555 00 00 00",
+    "city": "თბილისი",
+    "address": "სადემონსტრაციო ქ. 1"
+  },
+  "texts": {
+    "s1a": "შენი ინტერესები. შენი პოსტერები.",
+    "s1b": "შექმენი შენი ნაკრები!",
+    "s2": "აირჩიე სასურველი ნაკრები",
+    "s5a": "ყველას თავისი ინტერესები აქვს",
+    "s5b": "3/3 — ნაკრები მზადაა!",
+    "s6a": "აირჩიე. შეუკვეთე. მიიღე.",
+    "s6b": "შეკვეთა მიღებულია!",
+    "s7a": "კარზე აკაკუნებენ...",
+    "s7b": "შენი პოსტერები მოვიდა!",
+    "free": "მიწოდება უფასოა!",
+    "s8main": "შექმენი შენი ნაკრები",
+    "cta": "შეუკვეთე SCRATCHME.GE-ზე",
+    "url": "scratchme.ge"
+  },
+  "_notes": "Date Night Ideas poster is intentionally excluded (its photo still needs replacing), so the third pick is from the kids category."
+}
