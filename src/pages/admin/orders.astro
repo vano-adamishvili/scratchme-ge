@@ -63,7 +63,8 @@ const banks = SETTINGS.banks.map((b) => ({ id: b.id, name: b.name }));
 <body>
   <header>
     <h1>შეკვეთები</h1>
-    <a href="/admin">← ადმინ პანელი</a>
+    <a href="/admin/stats">სტატისტიკა</a>
+    <a href="/admin">ადმინ პანელი</a>
     <span class="sp"></span>
     <button class="btn g" id="reload" hidden>განახლება</button>
     <button class="btn g" id="logout" hidden>გასვლა</button>
@@ -121,7 +122,7 @@ const banks = SETTINGS.banks.map((b) => ({ id: b.id, name: b.name }));
       if (!r.ok) throw new Error((await r.json().catch(() => ({}))).error || r.status);
       return r.json();
     }
-    async function load() { if (!token()) return show('login'); try { orders = (await api('GET')).orders; show('app'); render(); } catch {} }
+    async function load() { if (!token()) return show('login'); try { orders = (await api('GET')).orders; if (localStorage.getItem('scratchme-no-track') === null) localStorage.setItem('scratchme-no-track', '1'); show('app'); render(); } catch {} }
 
     function match(o) {
       if (filter === 'unpaid' && (o.payment !== 'unpaid' || o.delivery === 'cancelled')) return false;

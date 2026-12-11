@@ -1,0 +1,179 @@
+---
+// ადმინი → სტატისტიკა: scratchme.ge/admin/stats
+// შესვლა GitHub-ით (იგივე, რაც შეკვეთებში). მონაცემები: Cloudflare D1, საკუთარი ანალიტიკა cookie-ის გარეშე.
+---
+<!doctype html>
+<html lang="ka">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="robots" content="noindex, nofollow" />
+  <title>სტატისტიკა — scratchme.ge ადმინი</title>
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+  <style is:global>
+    :root { --f: #28463D; --t: #E3ECE6; --bg: #F8F6F1; --tx: #252A27; --mu: #626B65; --bd: #E5E7E2; --gold: #C9A15A; }
+    * { box-sizing: border-box; }
+    body { margin: 0; font: 15px/1.45 system-ui, "Noto Sans Georgian", sans-serif; background: var(--bg); color: var(--tx); }
+    header { position: sticky; top: 0; z-index: 5; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; padding: 12px 20px; background: #fff; border-bottom: 1px solid var(--bd); }
+    header h1 { margin: 0; font-size: 19px; } header a { color: var(--f); font-weight: 600; text-decoration: none; }
+    .sp { flex: 1; }
+    main { max-width: 1200px; margin: 0 auto; padding: 18px 16px 60px; }
+    .btn { min-height: 38px; padding: 0 14px; border-radius: 10px; border: 1px solid var(--f); background: var(--f); color: #fff; font: inherit; font-weight: 600; cursor: pointer; }
+    .btn.g { background: #fff; color: var(--f); }
+    .chips { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 14px; }
+    .chip { min-height: 36px; padding: 0 14px; border-radius: 999px; border: 1px solid var(--bd); background: #fff; cursor: pointer; font: inherit; }
+    .chip.on { background: var(--f); border-color: var(--f); color: #fff; }
+    .kpis { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 10px; margin-bottom: 14px; }
+    .k { background: #fff; border: 1px solid var(--bd); border-radius: 14px; padding: 14px 16px; }
+    .k b { display: block; font-size: 26px; line-height: 1.15; } .k span { color: var(--mu); font-size: 13px; }
+    .k.hl { background: var(--f); color: #fff; border-color: var(--f); } .k.hl span { color: #CFE0D6; }
+    .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    .card { background: #fff; border: 1px solid var(--bd); border-radius: 14px; padding: 16px; min-width: 0; }
+    .card h2 { margin: 0 0 12px; font-size: 16px; } .wide { grid-column: 1 / -1; }
+    .chart { display: flex; align-items: flex-end; gap: 3px; height: 180px; padding-top: 18px; }
+    .bar { flex: 1; min-width: 4px; background: var(--f); border-radius: 4px 4px 0 0; position: relative; }
+    .bar:hover { background: var(--gold); }
+    .bar i { position: absolute; left: 50%; bottom: 100%; transform: translateX(-50%); font-style: normal; font-size: 11px; color: var(--mu); white-space: nowrap; }
+    .axis { display: flex; justify-content: space-between; color: var(--mu); font-size: 12px; margin-top: 6px; }
+    .rows { display: grid; gap: 8px; }
+    .row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 12px; align-items: center; font-size: 14px; }
+    .row .lab { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .row .num { font-weight: 600; text-align: right; } .row .num small { color: var(--mu); font-weight: 400; }
+    .row .track { grid-column: 1 / -1; height: 6px; background: #EEF0EC; border-radius: 99px; overflow: hidden; }
+    .row .track span { display: block; height: 100%; background: var(--f); border-radius: 99px; }
+    .empty { color: var(--mu); font-size: 14px; }
+    .msg { padding: 28px; background: #fff; border: 1px solid var(--bd); border-radius: 14px; text-align: center; }
+    .mu { color: var(--mu); font-size: 13px; }
+    .ex { display: grid; gap: 10px; }
+    .ex .line { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    .ok { color: var(--f); font-weight: 600; }
+    @media (max-width: 860px) { .grid { grid-template-columns: 1fr; } header { padding: 10px 14px; } .chart { height: 140px; } .bar i { display: none; } .kpis { grid-template-columns: 1fr 1fr; gap: 8px; } .k { padding: 12px; } .k b { font-size: 22px; } }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>სტატისტიკა</h1>
+    <a href="/admin/orders">შეკვეთები</a>
+    <a href="/admin">ადმინ პანელი</a>
+    <span class="sp"></span>
+    <button class="btn g" id="reload" hidden>განახლება</button>
+  </header>
+  <main>
+    <div id="login" class="msg" hidden>
+      <p>სტატისტიკის სანახავად შედი იმავე GitHub ანგარიშით, რითაც ადმინ პანელში შედიხარ.</p>
+      <button class="btn" id="signin">GitHub-ით შესვლა</button>
+      <p class="mu" id="lerr"></p>
+    </div>
+    <div id="nodb" class="msg" hidden><p><b>ბაზა არ არის მიერთებული.</b></p></div>
+    <div id="app" hidden>
+      <div class="chips" id="period">
+        <button class="chip" data-d="1">დღეს</button>
+        <button class="chip" data-d="7">7 დღე</button>
+        <button class="chip on" data-d="30">30 დღე</button>
+        <button class="chip" data-d="90">90 დღე</button>
+      </div>
+      <div class="kpis" id="kpis"></div>
+      <div class="grid">
+        <section class="card wide"><h2>უნიკალური ვიზიტორები დღეების მიხედვით</h2><div class="chart" id="chart"></div><div class="axis" id="axis"></div></section>
+        <section class="card"><h2>საიდან მოდიან</h2><div class="rows" id="sources"></div></section>
+        <section class="card"><h2>რომელი გვერდები ნახეს</h2><div class="rows" id="pages"></div></section>
+        <section class="card"><h2>რეკლამის კამპანიები (UTM)</h2><div class="rows" id="campaigns"></div><p class="mu">ჩანს, თუ რეკლამის ბმულს utm_source / utm_campaign აქვს.</p></section>
+        <section class="card"><h2>საიტები, საიდანაც გადმოვიდნენ</h2><div class="rows" id="refs"></div></section>
+        <section class="card"><h2>მოწყობილობა</h2><div class="rows" id="devices"></div></section>
+        <section class="card"><h2>ქვეყანა</h2><div class="rows" id="countries"></div></section>
+        <section class="card wide ex">
+          <h2>ჩემი ვიზიტები არ ჩაითვალოს</h2>
+          <div class="line"><span id="devstate"></span><button class="btn g" id="devtoggle"></button></div>
+          <div class="line"><span id="ipstate"></span><button class="btn g" id="ipbtn">ჩემი ამჟამინდელი IP-ის გამორიცხვა</button></div>
+          <p class="mu">მოწყობილობა: ამ ბრაუზერიდან საიტის ნახვა აღარ ითვლება (ტელეფონზეც და კომპიუტერზეც ერთხელ შედი ამ გვერდზე). IP: ამ ინტერნეტ-ქსელიდან (მაგ. სახლის Wi-Fi) ყველა მოწყობილობა გამოირიცხება. მობილური ინტერნეტის IP ხშირად იცვლება, ამიტომ მოწყობილობის გამორიცხვა უფრო საიმედოა. IP-ები ბაზაში მხოლოდ დაშიფრული სახით ინახება.</p>
+          <div class="rows" id="exlist"></div>
+        </section>
+      </div>
+      <p class="mu" style="margin-top:14px">ითვლება ყველა ნახვა, გარდა ბოტების, ადმინის გვერდების და გამორიცხული მოწყობილობების/IP-ების. „უნიკალური“ = ერთი ადამიანი ერთ დღეში (ერთი მოწყობილობა/ბრაუზერი). Cookie არ გამოიყენება და რეალური IP არ ინახება.</p>
+    </div>
+  </main>
+  <script is:inline>
+    const KEY = 'scratchme-orders-token', NT = 'scratchme-no-track';
+    const $ = (id) => document.getElementById(id);
+    const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    const SRC = { google: 'Google ძიება', facebook: 'Facebook', instagram: 'Instagram', tiktok: 'TikTok', youtube: 'YouTube', ai: 'AI ასისტენტები (ChatGPT და სხვ.)', search_other: 'სხვა საძიებო (Bing, Yandex…)', direct: 'პირდაპირ (ბმული, ჩაწერილი მისამართი, მესიჯი)', other: 'სხვა საიტი' };
+    const DEV = { mobile: 'ტელეფონი', desktop: 'კომპიუტერი', tablet: 'პლანშეტი' };
+    let days = 30;
+    const token = () => localStorage.getItem(KEY);
+    function show(w) { ['login', 'nodb', 'app'].forEach((k) => ($(k).hidden = k !== w)); $('reload').hidden = w !== 'app'; }
+    async function api(method, body, qs = '') {
+      const r = await fetch('/api/stats' + qs, { method, headers: { Authorization: `Bearer ${token()}`, 'Content-Type': 'application/json' }, body: body ? JSON.stringify(body) : undefined });
+      if (r.status === 401) { localStorage.removeItem(KEY); show('login'); throw new Error('auth'); }
+      if (r.status === 503) { show('nodb'); throw new Error('nodb'); }
+      if (!r.ok) throw new Error(r.status);
+      return r.json();
+    }
+    const rows = (el, items, label, total) => {
+      const max = Math.max(1, ...items.map((x) => x.visitors));
+      $(el).innerHTML = items.length ? items.map((x) => `<div class="row"><span class="lab" title="${esc(label(x))}">${esc(label(x))}</span><span class="num">${x.visitors}${x.views != null ? ` <small>· ${x.views} ნახვა</small>` : ''}${total ? ` <small>· ${Math.round((x.visitors / total) * 100)}%</small>` : ''}</span><span class="track"><span style="width:${(x.visitors / max) * 100}%"></span></span></div>`).join('') : '<p class="empty">ჯერ მონაცემი არ არის</p>';
+    };
+    function render(d) {
+      const sum = (a, k) => a.reduce((s, x) => s + Number(x[k] || 0), 0);
+      const visitors = sum(d.daily, 'visitors'), views = sum(d.daily, 'views');
+      const conv = visitors ? ((d.orders.count / visitors) * 100).toFixed(1) : '0';
+      $('kpis').innerHTML = [
+        ['hl', d.today?.visitors ?? 0, 'უნიკალური ვიზიტორი დღეს'],
+        ['', d.today?.views ?? 0, 'გვერდის ნახვა დღეს'],
+        ['', visitors, `ვიზიტორი — ${d.days === 1 ? 'დღეს' : `ბოლო ${d.days} დღე`}`],
+        ['', views, 'გვერდის ნახვა პერიოდში'],
+        ['', d.orders.count, `შეკვეთა პერიოდში (${Math.round(d.orders.total)} ₾)`],
+        ['', conv + '%', 'კონვერსია (შეკვეთა / ვიზიტორი)'],
+      ].map(([c, b, s]) => `<div class="k ${c}"><b>${esc(b)}</b><span>${esc(s)}</span></div>`).join('');
+      // დღეების გრაფიკი (გამოტოვებული დღეები ნულით)
+      const map = Object.fromEntries(d.daily.map((x) => [x.day, x]));
+      const list = []; for (let i = d.days - 1; i >= 0; i--) { const day = new Date(Date.now() - i * 86400000).toLocaleDateString('sv-SE', { timeZone: 'Asia/Tbilisi' }); list.push({ day, v: map[day]?.visitors || 0, views: map[day]?.views || 0 }); }
+      const max = Math.max(1, ...list.map((x) => x.v));
+      const fmt = (s) => s.slice(8, 10) + '.' + s.slice(5, 7);
+      $('chart').innerHTML = list.map((x) => `<div class="bar" style="height:${Math.max(2, (x.v / max) * 100)}%" title="${fmt(x.day)}: ${x.v} ვიზიტორი, ${x.views} ნახვა">${list.length <= 31 && x.v ? `<i>${x.v}</i>` : ''}</div>`).join('');
+      $('axis').innerHTML = `<span>${fmt(list[0].day)}</span><span>${fmt(list[list.length - 1].day)}</span>`;
+      const tv = sum(d.sources, 'visitors');
+      rows('sources', d.sources, (x) => SRC[x.source] || x.source, tv);
+      rows('pages', d.pages, (x) => x.path === '/' ? 'მთავარი გვერდი' : x.path);
+      rows('campaigns', d.campaigns, (x) => [x.utm_source, x.utm_campaign].filter(Boolean).join(' · '));
+      rows('refs', d.refs, (x) => x.ref_host);
+      rows('devices', d.devices, (x) => DEV[x.device] || x.device, sum(d.devices, 'visitors'));
+      rows('countries', d.countries, (x) => x.country === 'GE' ? 'საქართველო' : x.country);
+      // გამორიცხვა
+      const noTrack = localStorage.getItem(NT) === '1';
+      $('devstate').innerHTML = noTrack ? '<span class="ok">✓ ეს მოწყობილობა გამორიცხულია</span>' : 'ეს მოწყობილობა ითვლება';
+      $('devtoggle').textContent = noTrack ? 'ისევ ჩაითვალოს' : 'ამ მოწყობილობის გამორიცხვა';
+      $('ipstate').innerHTML = d.currentIpExcluded ? '<span class="ok">✓ შენი ამჟამინდელი IP გამორიცხულია</span>' : 'შენი ამჟამინდელი IP ითვლება';
+      $('ipbtn').hidden = d.currentIpExcluded;
+      $('exlist').innerHTML = d.excluded.map((x) => `<div class="row"><span class="lab">IP: ${esc(x.label || 'უსახელო')} <small class="mu">(${new Date(x.created_at).toLocaleDateString('ka-GE')})</small></span><span class="num"><button class="btn g" data-rm="${esc(x.hash)}">მოხსნა</button></span></div>`).join('');
+    }
+    async function load() {
+      if (!token()) return show('login');
+      try {
+        const d = await api('GET', null, `?days=${days}`);
+        // ადმინის მოწყობილობა ავტომატურად გამოირიცხება (პირველ შესვლაზე)
+        if (localStorage.getItem(NT) === null) localStorage.setItem(NT, '1');
+        show('app'); render(d);
+      } catch {}
+    }
+    $('period').addEventListener('click', (e) => { const b = e.target.closest('[data-d]'); if (!b) return; days = +b.dataset.d; document.querySelectorAll('[data-d]').forEach((x) => x.classList.toggle('on', x === b)); load(); });
+    $('reload').addEventListener('click', load);
+    $('devtoggle').addEventListener('click', () => { localStorage.setItem(NT, localStorage.getItem(NT) === '1' ? '0' : '1'); load(); });
+    $('ipbtn').addEventListener('click', async () => { const label = prompt('სახელი ამ ქსელისთვის (მაგ. „სახლის Wi-Fi“):', 'სახლის Wi-Fi'); if (label === null) return; await api('POST', { action: 'exclude-ip', label }); load(); });
+    $('exlist').addEventListener('click', async (e) => { const b = e.target.closest('[data-rm]'); if (!b || !confirm('მოვხსნა გამორიცხვა? ამ ქსელიდან ვიზიტები ისევ ჩაითვლება.')) return; await api('POST', { action: 'remove', hash: b.dataset.rm }); load(); });
+    $('signin').addEventListener('click', () => {
+      $('lerr').textContent = '';
+      const w = window.open('/api/auth?provider=github&scope=repo', 'gh-login', 'width=600,height=720');
+      const onMsg = (e) => {
+        if (e.origin !== location.origin || typeof e.data !== 'string') return;
+        if (e.data === 'authorizing:github') { w && w.postMessage('authorizing:github', location.origin); return; }
+        const m = e.data.match(/^authorization:github:(success|error):(.*)$/); if (!m) return;
+        window.removeEventListener('message', onMsg);
+        const p = JSON.parse(m[2]);
+        if (m[1] === 'success' && p.token) { localStorage.setItem(KEY, p.token); load(); } else $('lerr').textContent = p.error || 'შესვლა ვერ მოხერხდა';
+      };
+      window.addEventListener('message', onMsg);
+    });
+    load();
+  </script>
+</body>
+</html>

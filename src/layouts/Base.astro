@@ -54,6 +54,19 @@ const lds = (Array.isArray(jsonLd) ? jsonLd : jsonLd ? [jsonLd] : []);
       <div class="ob-a"><button type="button" class="btn sm" id="ob-apply">ნაკრებად ქცევა</button><a href="/cart" class="btn sm ghost">კალათა</a></div>
       <button type="button" class="ob-x" id="ob-x" aria-label="დახურვა">×</button>
     </div>
+    <script is:inline>
+      // სტატისტიკა: ერთი მსუბუქი მოთხოვნა გვერდის ნახვისას (cookie-ის გარეშე). ადმინის მოწყობილობა, თუ გამორიცხულია, არ ითვლება.
+      (function () {
+        try {
+          if (localStorage.getItem('scratchme-no-track') === '1' || navigator.webdriver) return;
+          var q = new URLSearchParams(location.search), u = {};
+          ['utm_source', 'utm_medium', 'utm_campaign'].forEach(function (k) { if (q.get(k)) u[k] = q.get(k); });
+          ['fbclid', 'gclid', 'ttclid'].forEach(function (k) { if (q.get(k)) u[k] = 1; });
+          var body = JSON.stringify({ p: location.pathname, r: document.referrer, u: u });
+          if (!(navigator.sendBeacon && navigator.sendBeacon('/api/hit', new Blob([body], { type: 'text/plain' })))) fetch('/api/hit', { method: 'POST', body: body, keepalive: true });
+        } catch (e) {}
+      })();
+    </script>
     <script>
       import { count, addProduct, read, write } from '../lib/cart';
       import { bundleOffer, applyBundle } from '../lib/pricing';
