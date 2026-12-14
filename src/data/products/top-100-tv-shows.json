@@ -1,6 +1,6 @@
 {
-  "slug": "top-100-tv-shows",
   "title": "ტოპ 100 სერიალი",
+  "slug": "top-100-tv-shows",
   "titleEn": "Top 100 TV Shows",
   "subtitle": "ასი ისტორია, რომელიც ეკრანს ვერ მოგწყვეტს.",
   "categories": [
@@ -20,12 +20,13 @@
       "label": ""
     },
     {
-      "url": "https://scratchme.ge/uploads/products/1/3_e2757df1.png",
+      "url": "/images/products/1000102810.webp",
       "label": ""
     }
   ],
   "stock": 10,
   "badge": "",
   "order": 11,
-  "active": true
+  "active": true,
+  "seo": null
 }
